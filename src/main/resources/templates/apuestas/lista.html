@@ -1,0 +1,292 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title th:text="${tituloSeccion} + ' - Dietano'">Apuestas - Dietano</title>
+  <link href="https://cdnjs.cloudflare.com/ajax/libs/bootstrap/5.3.0/css/bootstrap.min.css" rel="stylesheet">
+  <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+  <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+<!-- Header -->
+<header class="header">
+  <nav class="navbar navbar-expand-lg">
+    <div class="container">
+      <a class="navbar-brand" href="/">
+        <i class="fas fa-dice"></i> Dietano
+      </a>
+      <div class="navbar-nav ms-auto">
+        <a class="nav-link" href="/">Inicio</a>
+        <a class="nav-link" href="/partidos">Partidos</a>
+        <a class="nav-link" href="/usuarios">Usuarios</a>
+      </div>
+    </div>
+  </nav>
+</header>
+
+<main class="main-content" style="margin-top: 80px;">
+  <div class="container-fluid">
+    <!-- Encabezado -->
+    <div class="row mb-4">
+      <div class="col-12">
+        <div class="d-flex justify-content-between align-items-center">
+          <h2 class="text-light">
+            <i class="fas fa-chart-line me-2"></i>
+            <span th:text="${tituloSeccion}">Historial de Apuestas</span>
+          </h2>
+          <div class="d-flex gap-2">
+            <a href="/apuestas/crear" class="btn btn-success">
+              <i class="fas fa-plus me-1"></i>Nueva Apuesta
+            </a>
+            <a href="/apuestas/estadisticas" class="btn btn-info">
+              <i class="fas fa-chart-bar me-1"></i>Estadísticas
+            </a>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Filtros de Estado -->
+    <div class="row mb-4">
+      <div class="col-12">
+        <div class="card bg-dark border-secondary">
+          <div class="card-body">
+            <h5 class="card-title text-light mb-3">
+              <i class="fas fa-filter me-2"></i>Filtrar por Estado
+            </h5>
+            <div class="d-flex flex-wrap gap-2">
+              <a href="/apuestas"
+                 class="btn btn-sm"
+                 th:classappend="${estadoFiltro == 'todas'} ? 'btn-primary' : 'btn-outline-light'">
+                <i class="fas fa-list me-1"></i>Todas
+              </a>
+              <a href="/apuestas?estado=Pendiente"
+                 class="btn btn-sm"
+                 th:classappend="${estadoFiltro == 'Pendiente'} ? 'btn-warning' : 'btn-outline-warning'">
+                <i class="fas fa-clock me-1"></i>
+                Pendientes (<span th:text="${apuestasPendientes}">0</span>)
+              </a>
+              <a href="/apuestas?estado=Ganada"
+                 class="btn btn-sm"
+                 th:classappend="${estadoFiltro == 'Ganada'} ? 'btn-success' : 'btn-outline-success'">
+                <i class="fas fa-check me-1"></i>
+                Ganadas (<span th:text="${apuestasGanadas}">0</span>)
+              </a>
+              <a href="/apuestas?estado=Perdida"
+                 class="btn btn-sm"
+                 th:classappend="${estadoFiltro == 'Perdida'} ? 'btn-danger' : 'btn-outline-danger'">
+                <i class="fas fa-times me-1"></i>
+                Perdidas (<span th:text="${apuestasPerdidas}">0</span>)
+              </a>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Estadísticas Resumidas -->
+    <div class="row mb-4">
+      <div class="col-lg-3 col-md-6 mb-3">
+        <div class="card bg-primary text-white">
+          <div class="card-body text-center">
+            <i class="fas fa-list-alt fa-2x mb-2"></i>
+            <h3 th:text="${totalApuestas}">0</h3>
+            <p class="mb-0">Total Apuestas</p>
+          </div>
+        </div>
+      </div>
+      <div class="col-lg-3 col-md-6 mb-3">
+        <div class="card bg-info text-white">
+          <div class="card-body text-center">
+            <i class="fas fa-coins fa-2x mb-2"></i>
+            <h3 th:text="'S/ ' + ${#numbers.formatDecimal(montoTotalApostado, 0, 2)}">S/ 0</h3>
+            <p class="mb-0">Monto Total</p>
+          </div>
+        </div>
+      </div>
+      <div class="col-lg-3 col-md-6 mb-3">
+        <div class="card bg-success text-white">
+          <div class="card-body text-center">
+            <i class="fas fa-trophy fa-2x mb-2"></i>
+            <h3 th:text="${apuestasGanadas}">0</h3>
+            <p class="mb-0">Ganadas</p>
+          </div>
+        </div>
+      </div>
+      <div class="col-lg-3 col-md-6 mb-3">
+        <div class="card bg-warning text-dark">
+          <div class="card-body text-center">
+            <i class="fas fa-percentage fa-2x mb-2"></i>
+            <h3 th:text="${totalApuestas > 0} ? ${#numbers.formatDecimal((apuestasGanadas * 100.0) / totalApuestas, 0, 1)} + '%' : '0%'">0%</h3>
+            <p class="mb-0">Tasa Éxito</p>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Tabla de Apuestas -->
+    <div class="row">
+      <div class="col-12">
+        <div class="card bg-dark border-secondary">
+          <div class="card-header">
+            <h5 class="mb-0 text-light">
+              <i class="fas fa-table me-2"></i>
+              <span th:text="${#lists.size(apuestas)}">0</span> apuestas
+              <span th:if="${estadoFiltro != 'todas'}" class="text-muted">
+                                - Estado: <span th:text="${estadoFiltro}"></span>
+                            </span>
+            </h5>
+          </div>
+          <div class="card-body p-0">
+            <div class="table-responsive">
+              <table class="table table-dark table-hover mb-0 table-striped">
+                <thead class="table-primary">
+                <tr>
+                  <th><i class="fas fa-hashtag me-1"></i>ID</th>
+                  <th><i class="fas fa-futbol me-1"></i>Partido</th>
+                  <th><i class="fas fa-bullseye me-1"></i>Tipo</th>
+                  <th><i class="fas fa-user me-1"></i>Usuario</th>
+                  <th><i class="fas fa-coins me-1"></i>Monto</th>
+                  <th><i class="fas fa-calculator me-1"></i>Cuota</th>
+                  <th><i class="fas fa-circle me-1"></i>Estado</th>
+                  <th><i class="fas fa-trophy me-1"></i>Ganancia</th>
+                  <th><i class="fas fa-credit-card me-1"></i>Método</th>
+                  <th><i class="fas fa-cogs me-1"></i>Acciones</th>
+                </tr>
+                </thead>
+                <tbody>
+                <tr th:if="${#lists.isEmpty(apuestas)}">
+                  <td colspan="10" class="text-center py-5">
+                    <i class="fas fa-chart-line fa-3x text-muted mb-3"></i>
+                    <br>
+                    <span class="text-muted">No hay apuestas para mostrar</span>
+                    <br>
+                    <a href="/apuestas/crear" class="btn btn-primary mt-2">
+                      <i class="fas fa-plus me-1"></i>Crear Primera Apuesta
+                    </a>
+                  </td>
+                </tr>
+                <tr th:each="apuesta : ${apuestas}"
+                    class="bet-row cursor-pointer"
+                    th:onclick="'showBetDetails(' + ${apuesta.id} + ')'">
+                  <td>
+                    <span class="badge bg-secondary" th:text="'#' + ${apuesta.id}">ID</span>
+                  </td>
+                  <td>
+                    <strong th:text="${apuesta.partido}" class="text-light">Partido</strong>
+                  </td>
+                  <td>
+                    <span class="text-info" th:text="${apuesta.tipoApuesta}">Tipo</span>
+                  </td>
+                  <td>
+                    <div class="d-flex align-items-center">
+                      <i class="fas fa-user-circle me-2 text-primary"></i>
+                      <a th:href="@{/usuarios/perfil/{username}(username=${apuesta.usuario})}"
+                         class="text-decoration-none" th:text="${apuesta.usuario}">Usuario</a>
+                    </div>
+                  </td>
+                  <td>
+                                            <span class="fw-bold text-warning"
+                                                  th:text="'S/ ' + ${#numbers.formatDecimal(apuesta.monto, 0, 2)}">
+                                                Monto
+                                            </span>
+                  </td>
+                  <td>
+                    <span class="badge bg-info" th:text="${apuesta.cuota}">Cuota</span>
+                  </td>
+                  <td>
+                                            <span class="badge" th:classappend="${apuesta.badgeClass}" th:text="${apuesta.estado}">
+                                                Estado
+                                            </span>
+                  </td>
+                  <td>
+                                            <span th:if="${apuesta.estado == 'Ganada'}"
+                                                  class="fw-bold text-success"
+                                                  th:text="'S/ ' + ${#numbers.formatDecimal(apuesta.ganancia, 0, 2)}">
+                                                Ganancia
+                                            </span>
+                    <span th:if="${apuesta.estado == 'Perdida'}" class="text-danger">
+                                                S/ 0.00
+                                            </span>
+                    <span th:if="${apuesta.estado == 'Pendiente'}" class="text-muted">
+                                                Pendiente
+                                            </span>
+                  </td>
+                  <td>
+                    <span class="text-muted" th:text="${apuesta.metodoPago}">Método</span>
+                  </td>
+                  <td>
+                    <div class="btn-group" role="group">
+                      <button th:if="${apuesta.estado == 'Pendiente'}"
+                              type="button"
+                              class="btn btn-sm btn-success"
+                              th:onclick="'updateBetStatus(' + ${apuesta.id} + ', \'Ganada\')'">
+                        <i class="fas fa-check"></i>
+                      </button>
+                      <button th:if="${apuesta.estado == 'Pendiente'}"
+                              type="button"
+                              class="btn btn-sm btn-danger"
+                              th:onclick="'updateBetStatus(' + ${apuesta.id} + ', \'Perdida\')'">
+                        <i class="fas fa-times"></i>
+                      </button>
+                      <a th:href="@{/apuestas/usuario/{username}(username=${apuesta.usuario})}"
+                         class="btn btn-sm btn-outline-info">
+                        <i class="fas fa-user"></i>
+                      </a>
+                    </div>
+                  </td>
+                </tr>
+                </tbody>
+                <tfoot th:unless="${#lists.isEmpty(apuestas)}" class="table-secondary">
+                <tr>
+                  <th colspan="4" class="text-end">TOTALES:</th>
+                  <th class="text-warning"
+                      th:text="'S/ ' + ${#numbers.formatDecimal(#aggregates.sum(apuestas.![monto]), 0, 2)}">
+                    Total Monto
+                  </th>
+                  <th>-</th>
+                  <th>-</th>
+                  <th class="text-success"
+                      th:text="'S/ ' + ${#numbers.formatDecimal(#aggregates.sum(apuestas.![ganancia]), 0, 2)}">
+                    Total Ganancia
+                  </th>
+                  <th colspan="2">-</th>
+                </tr>
+                </tfoot>
+              </table>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</main>
+
+<!-- Modal para confirmar acciones -->
+<div class="modal fade" id="confirmModal" tabindex="-1">
+  <div class="modal-dialog">
+    <div class="modal-content bg-dark text-light">
+      <div class="modal-header">
+        <h5 class="modal-title">
+          <i class="fas fa-question-circle me-2"></i>Confirmar Acción
+        </h5>
+        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body">
+        <p id="confirmMessage">¿Estás seguro de realizar esta acción?</p>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
+        <button type="button" class="btn btn-primary" id="confirmAction">Confirmar</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/bootstrap/5.3.0/js/bootstrap.bundle.min.js"></script>
+<script src="/static/app.js"></script>
+
+
+</body>
+</html>

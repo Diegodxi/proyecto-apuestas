@@ -1,0 +1,228 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title th:text="${tituloSeccion} + ' - Dietano'">Partidos - Dietano</title>
+  <link href="https://cdnjs.cloudflare.com/ajax/libs/bootstrap/5.3.0/css/bootstrap.min.css" rel="stylesheet">
+  <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+  <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+<div class="overlay" id="overlay"></div>
+
+<!-- Header -->
+<header class="header">
+  <nav class="navbar navbar-expand-lg">
+    <div class="container">
+      <a class="navbar-brand" href="/">
+        <i class="fas fa-dice"></i> Dietano
+      </a>
+      <div class="navbar-nav ms-auto">
+        <a class="nav-link" href="/">Inicio</a>
+        <a class="nav-link" href="/usuarios">Usuarios</a>
+        <a class="nav-link" href="/apuestas">Apuestas</a>
+      </div>
+    </div>
+  </nav>
+</header>
+
+<main class="main-content" style="margin-top: 80px;">
+  <div class="container-fluid">
+    <!-- Encabezado de sección -->
+    <div class="row mb-4">
+      <div class="col-12">
+        <div class="d-flex justify-content-between align-items-center">
+          <h2 class="text-light">
+            <i class="fas fa-futbol me-2"></i>
+            <span th:text="${tituloSeccion}">Partidos</span>
+          </h2>
+          <div class="d-flex gap-2">
+            <a href="/partidos/en-vivo" class="btn btn-outline-danger">
+              <i class="fas fa-broadcast-tower me-1"></i>En Vivo
+            </a>
+            <a href="/partidos/buscar" class="btn btn-outline-info">
+              <i class="fas fa-search me-1"></i>Buscar
+            </a>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Filtros por Liga -->
+    <div class="row mb-4">
+      <div class="col-12">
+        <div class="card bg-dark border-secondary">
+          <div class="card-body">
+            <h5 class="card-title text-light mb-3">
+              <i class="fas fa-filter me-2"></i>Filtrar por Liga
+            </h5>
+            <div class="d-flex flex-wrap gap-2">
+              <a href="/partidos"
+                 class="btn btn-sm"
+                 th:classappend="${ligaSeleccionada == 'todas'} ? 'btn-primary' : 'btn-outline-light'">
+                Todas las Ligas
+              </a>
+              <a th:each="liga : ${ligas}"
+                 th:href="@{/partidos/liga/{codigo}(codigo=${liga.codigo})}"
+                 th:text="${liga.nombre}"
+                 class="btn btn-sm"
+                 th:classappend="${liga.codigo == ligaSeleccionada} ? 'btn-primary' : 'btn-outline-light'">
+                Liga
+              </a>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Lista de Partidos -->
+    <div class="row">
+      <div class="col-12">
+        <div class="card bg-dark border-secondary">
+          <div class="card-header">
+            <h5 class="mb-0 text-light">
+              <span th:text="${#lists.size(partidos)}">0</span> partidos encontrados
+              <span th:if="${ligaActual != null}" class="text-muted">
+                                - <span th:text="${ligaActual.nombre}"></span>
+                            </span>
+            </h5>
+          </div>
+          <div class="card-body p-0">
+            <!-- Mensaje si no hay partidos -->
+            <div th:if="${#lists.isEmpty(partidos)}" class="text-center p-5">
+              <i class="fas fa-calendar-times fa-3x text-muted mb-3"></i>
+              <h5 class="text-light">No hay partidos disponibles</h5>
+              <p class="text-muted">Intenta con otra liga o vuelve más tarde</p>
+              <a href="/partidos" class="btn btn-primary">Ver Todos los Partidos</a>
+            </div>
+
+            <!-- Lista de partidos -->
+            <div th:unless="${#lists.isEmpty(partidos)}">
+              <div class="match-item border-bottom border-secondary" th:each="partido : ${partidos}">
+                <!-- Badge de liga -->
+                <div class="position-absolute top-0 end-0 mt-2 me-2">
+                  <span class="badge bg-secondary" th:text="${partido.liga.nombre}">Liga</span>
+                  <span th:if="${partido.enVivo}" class="badge bg-danger ms-1">EN VIVO</span>
+                </div>
+
+                <div class="row align-items-center py-3">
+                  <!-- Equipo Local -->
+                  <div class="col-md-4">
+                    <div class="team-info">
+                      <img th:src="@{${partido.equipoLocal.logoUrl}}"
+                           th:alt="${partido.equipoLocal.nombre}"
+                           class="team-logo"
+                           onerror="this.src='https://via.placeholder.com/50x50/20B2AA/ffffff?text=L'">
+                      <div class="team-details">
+                        <div class="team-name-small text-light" th:text="${partido.equipoLocal.nombre}">
+                          Equipo Local
+                        </div>
+                        <div class="team-status text-success"
+                             th:text="'Favorito ' + ${partido.probabilidadLocal} + '%'">
+                          Local - Favorito 62%
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+
+                  <!-- Información del partido -->
+                  <div class="col-md-4 text-center">
+                    <div th:if="${partido.enVivo}" class="mb-2">
+                      <div class="score text-warning" th:text="${partido.marcador}">2-1</div>
+                      <small class="text-danger" th:text="${partido.minuto}">75'</small>
+                    </div>
+                    <div th:unless="${partido.enVivo}">
+                      <div class="vs-separator text-light mb-2">VS</div>
+                    </div>
+                    <div class="match-info">
+                      <div class="match-date text-muted" th:text="${partido.fecha}">Fecha</div>
+                      <div class="match-hour text-info" th:text="${partido.hora}">Hora</div>
+                    </div>
+                  </div>
+
+                  <!-- Equipo Visitante -->
+                  <div class="col-md-4">
+                    <div class="team-info justify-content-end">
+                      <div class="team-details text-end me-2">
+                        <div class="team-name-small text-light" th:text="${partido.equipoVisitante.nombre}">
+                          Equipo Visitante
+                        </div>
+                        <div class="team-status text-danger"
+                             th:text="'Visitante ' + ${partido.probabilidadVisitante} + '%'">
+                          Visitante - 38%
+                        </div>
+                      </div>
+                      <img th:src="${partido.equipoVisitante.logo}"
+                           th:alt="${partido.equipoVisitante.nombre}"
+                           th:onerror="'this.src=\'' + ${partido.equipoVisitante.placeholderUrl} + '\''"
+                           class="team-logo">
+                    </div>
+                  </div>
+                </div>
+
+                <!-- Cuotas y acciones -->
+                <div class="row border-top border-secondary pt-3">
+                  <div class="col-md-8">
+                    <div class="odds-row d-flex gap-2">
+                      <button class="odd-btn flex-fill">1<br><small>2.10</small></button>
+                      <button class="odd-btn flex-fill">X<br><small>3.50</small></button>
+                      <button class="odd-btn flex-fill">2<br><small>2.80</small></button>
+                    </div>
+                  </div>
+                  <div class="col-md-4 text-end">
+                    <a th:href="@{/partidos/detalle/{id}(id=${partido.id})}"
+                       class="btn btn-primary me-2">
+                      <i class="fas fa-eye me-1"></i>Ver Detalle
+                    </a>
+                    <a th:href="@{/apuestas/crear(partido=${partido.equipoLocal.nombre + ' vs ' + partido.equipoVisitante.nombre})}"
+                       class="btn btn-success">
+                      <i class="fas fa-plus me-1"></i>Apostar
+                    </a>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Información adicional -->
+    <div class="row mt-4" th:unless="${#lists.isEmpty(partidos)}">
+      <div class="col-md-6">
+        <div class="card bg-dark border-secondary">
+          <div class="card-body">
+            <h6 class="card-title text-light">
+              <i class="fas fa-info-circle me-2"></i>Información de Cuotas
+            </h6>
+            <ul class="list-unstyled text-muted mb-0">
+              <li><strong>1:</strong> Victoria del equipo local</li>
+              <li><strong>X:</strong> Empate</li>
+              <li><strong>2:</strong> Victoria del equipo visitante</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+      <div class="col-md-6">
+        <div class="card bg-dark border-secondary">
+          <div class="card-body">
+            <h6 class="card-title text-light">
+              <i class="fas fa-chart-line me-2"></i>Estadísticas
+            </h6>
+            <div class="text-muted">
+              <div>Total de partidos: <span class="text-light" th:text="${#lists.size(partidos)}">0</span></div>
+              <div>Partidos en vivo: <span class="text-danger" th:text="${#lists.size(#lists.select(partidos, partido.enVivo))}">0</span></div>
+              <div>Próximos partidos: <span class="text-info" th:text="${#lists.size(#lists.select(partidos, !partido.enVivo))}">0</span></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</main>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/bootstrap/5.3.0/js/bootstrap.bundle.min.js"></script>
+<script src="/static/app.js"></script>
+</body>
+</html>

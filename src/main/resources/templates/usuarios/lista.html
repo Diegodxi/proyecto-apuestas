@@ -1,0 +1,280 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title th:text="${tituloSeccion} + ' - Dietano'">Usuarios - Dietano</title>
+  <link href="https://cdnjs.cloudflare.com/ajax/libs/bootstrap/5.3.0/css/bootstrap.min.css" rel="stylesheet">
+  <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+  <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+<!-- Header -->
+<header class="header">
+  <nav class="navbar navbar-expand-lg">
+    <div class="container">
+      <a class="navbar-brand" href="/">
+        <i class="fas fa-dice"></i> Dietano
+      </a>
+      <div class="navbar-nav ms-auto">
+        <a class="nav-link" href="/">Inicio</a>
+        <a class="nav-link" href="/partidos">Partidos</a>
+        <a class="nav-link" href="/apuestas">Apuestas</a>
+      </div>
+    </div>
+  </nav>
+</header>
+
+<main class="main-content" style="margin-top: 80px;">
+  <div class="container-fluid">
+    <!-- Encabezado -->
+    <div class="row mb-4">
+      <div class="col-12">
+        <div class="d-flex justify-content-between align-items-center">
+          <h2 class="text-light">
+            <i class="fas fa-users me-2"></i>
+            <span th:text="${tituloSeccion}">Gestión de Usuarios</span>
+          </h2>
+          <div class="d-flex gap-2">
+            <a href="/usuarios/nuevo" class="btn btn-success">
+              <i class="fas fa-user-plus me-1"></i>Nuevo Usuario
+            </a>
+            <a href="/usuarios/estadisticas" class="btn btn-info">
+              <i class="fas fa-chart-bar me-1"></i>Estadísticas
+            </a>
+            <a href="/usuarios/activos" class="btn btn-warning">
+              <i class="fas fa-check-circle me-1"></i>Solo Activos
+            </a>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Alertas -->
+    <div th:if="${success}" class="alert alert-success alert-dismissible fade show" role="alert">
+      <i class="fas fa-check-circle me-2"></i>
+      <span th:text="${success}"></span>
+      <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+    </div>
+
+    <div th:if="${error}" class="alert alert-danger alert-dismissible fade show" role="alert">
+      <i class="fas fa-exclamation-circle me-2"></i>
+      <span th:text="${error}"></span>
+      <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+    </div>
+
+    <!-- Estadísticas Resumidas -->
+    <div class="row mb-4">
+      <div class="col-md-3">
+        <div class="card bg-primary text-white">
+          <div class="card-body text-center">
+            <i class="fas fa-users fa-2x mb-2"></i>
+            <h3 th:text="${totalUsuarios}">0</h3>
+            <p class="mb-0">Total Usuarios</p>
+          </div>
+        </div>
+      </div>
+      <div class="col-md-3">
+        <div class="card bg-success text-white">
+          <div class="card-body text-center">
+            <i class="fas fa-user-check fa-2x mb-2"></i>
+            <h3 th:text="${#lists.size(usuariosActivos)}">0</h3>
+            <p class="mb-0">Usuarios Activos</p>
+          </div>
+        </div>
+      </div>
+      <div class="col-md-3">
+        <div class="card bg-info text-white">
+          <div class="card-body text-center">
+            <i class="fas fa-wallet fa-2x mb-2"></i>
+            <h3 th:text="'S/ ' + ${#numbers.formatDecimal(saldoPromedio, 0, 2)}">S/ 0.00</h3>
+            <p class="mb-0">Saldo Promedio</p>
+          </div>
+        </div>
+      </div>
+      <div class="col-md-3">
+        <div class="card bg-warning text-dark">
+          <div class="card-body text-center">
+            <i class="fas fa-percentage fa-2x mb-2"></i>
+            <h3 th:text="${#numbers.formatDecimal((#lists.size(usuariosActivos) * 100.0) / totalUsuarios, 0, 1)} + '%'">0%</h3>
+            <p class="mb-0">Tasa Activos</p>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Tabla de Usuarios -->
+    <div class="row">
+      <div class="col-12">
+        <div class="card bg-dark border-secondary">
+          <div class="card-header">
+            <h5 class="mb-0 text-light">
+              <i class="fas fa-table me-2"></i>Lista de Usuarios
+              <span th:if="${soloActivos}" class="badge bg-success ms-2">Solo Activos</span>
+            </h5>
+          </div>
+          <div class="card-body p-0">
+            <div class="table-responsive">
+              <table class="table table-dark table-hover mb-0">
+                <thead class="table-primary">
+                <tr>
+                  <th><i class="fas fa-user me-1"></i>Usuario</th>
+                  <th><i class="fas fa-envelope me-1"></i>Email</th>
+                  <th><i class="fas fa-phone me-1"></i>Teléfono</th>
+                  <th><i class="fas fa-wallet me-1"></i>Saldo</th>
+                  <th><i class="fas fa-circle me-1"></i>Estado</th>
+                  <th><i class="fas fa-cogs me-1"></i>Acciones</th>
+                </tr>
+                </thead>
+                <tbody>
+                <tr th:if="${#lists.isEmpty(usuarios)}">
+                  <td colspan="6" class="text-center py-5">
+                    <i class="fas fa-users-slash fa-3x text-muted mb-3"></i>
+                    <br>
+                    <span class="text-muted">No hay usuarios para mostrar</span>
+                  </td>
+                </tr>
+                <tr th:each="usuario : ${usuarios}" class="user-row"
+                    th:classappend="${!usuario.activo} ? 'table-secondary' : ''">
+                  <td>
+                    <div class="d-flex align-items-center">
+                      <div class="user-avatar me-2">
+                        <i class="fas fa-user-circle fa-2x"
+                           th:class="${usuario.activo} ? 'fas fa-user-circle fa-2x text-primary' : 'fas fa-user-circle fa-2x text-muted'"></i>
+                      </div>
+                      <div>
+                        <strong th:text="${usuario.username}">username</strong>
+                        <br>
+                        <small class="text-muted" th:text="${usuario.activo} ? 'Usuario activo' : 'Usuario inactivo'">Estado</small>
+                      </div>
+                    </div>
+                  </td>
+                  <td th:text="${usuario.email}">email@ejemplo.com</td>
+                  <td th:text="${usuario.telefono ?: 'No especificado'}"
+                      th:class="${usuario.telefono} ? '' : 'text-muted'">987654321</td>
+                  <td>
+                                            <span class="fw-bold"
+                                                  th:text="'S/ ' + ${#numbers.formatDecimal(usuario.saldo, 0, 2)}"
+                                                  th:class="${usuario.saldo > 1000} ? 'text-success' : ${usuario.saldo > 500} ? 'text-warning' : 'text-danger'">
+                                                S/ 0.00
+                                            </span>
+                  </td>
+                  <td>
+                                            <span th:if="${usuario.activo}" class="badge bg-success">
+                                                <i class="fas fa-check me-1"></i>Activo
+                                            </span>
+                    <span th:unless="${usuario.activo}" class="badge bg-secondary">
+                                                <i class="fas fa-times me-1"></i>Inactivo
+                                            </span>
+                  </td>
+                  <td>
+                    <div class="btn-group" role="group">
+                      <a th:href="@{/usuarios/perfil/{username}(username=${usuario.username})}"
+                         class="btn btn-sm btn-outline-info" title="Ver Perfil">
+                        <i class="fas fa-eye"></i>
+                      </a>
+                      <button type="button" class="btn btn-sm btn-outline-warning"
+                              data-bs-toggle="modal"
+                              th:data-bs-target="'#modalSaldo-' + ${usuario.username}"
+                              title="Actualizar Saldo">
+                        <i class="fas fa-coins"></i>
+                      </button>
+                      <a th:href="@{/apuestas/usuario/{username}(username=${usuario.username})}"
+                         class="btn btn-sm btn-outline-primary" title="Ver Apuestas">
+                        <i class="fas fa-chart-line"></i>
+                      </a>
+                    </div>
+                  </td>
+                </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</main>
+
+<!-- Modales para actualizar saldo -->
+<div th:each="usuario : ${usuarios}"
+     th:id="'modalSaldo-' + ${usuario.username}"
+     class="modal fade" tabindex="-1">
+  <div class="modal-dialog">
+    <div class="modal-content bg-dark text-light">
+      <div class="modal-header">
+        <h5 class="modal-title">
+          <i class="fas fa-coins me-2"></i>
+          Actualizar Saldo - <span th:text="${usuario.username}"></span>
+        </h5>
+        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+      </div>
+      <form th:action="@{/usuarios/actualizar-saldo}" method="post">
+        <div class="modal-body">
+          <input type="hidden" name="username" th:value="${usuario.username}">
+
+          <div class="mb-3">
+            <label class="form-label">Saldo Actual:</label>
+            <div class="fw-bold text-info" th:text="'S/ ' + ${#numbers.formatDecimal(usuario.saldo, 0, 2)}">
+              S/ 0.00
+            </div>
+          </div>
+
+          <div class="mb-3">
+            <label for="nuevoSaldo" class="form-label">Nuevo Saldo:</label>
+            <div class="input-group">
+              <span class="input-group-text">S/</span>
+              <input type="number"
+                     class="form-control"
+                     name="nuevoSaldo"
+                     step="0.01"
+                     min="0"
+                     max="50000"
+                     th:value="${usuario.saldo}"
+                     required>
+            </div>
+            <small class="form-text text-muted">
+              Monto máximo: S/ 50,000
+            </small>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">
+            Cancelar
+          </button>
+          <button type="submit" class="btn btn-warning">
+            <i class="fas fa-save me-1"></i>Actualizar Saldo
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/bootstrap/5.3.0/js/bootstrap.bundle.min.js"></script>
+<script src="/js/script.js"></script>
+
+<script>
+  // Efecto hover en filas de la tabla
+  document.querySelectorAll('.user-row').forEach(row => {
+      row.addEventListener('mouseenter', function() {
+          this.style.transform = 'scale(1.01)';
+          this.style.transition = 'transform 0.2s ease';
+      });
+
+      row.addEventListener('mouseleave', function() {
+          this.style.transform = 'scale(1)';
+      });
+  });
+
+  // Confirmación para acciones importantes
+  document.querySelectorAll('form').forEach(form => {
+      form.addEventListener('submit', function(e) {
+          if (!confirm('¿Estás seguro de realizar esta acción?')) {
+              e.preventDefault();
+          }
+      });
+  });
+</script>
+</body>
+</html>

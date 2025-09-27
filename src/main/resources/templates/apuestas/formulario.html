@@ -1,0 +1,230 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title th:text="${tituloSeccion} + ' - Dietano'">Nueva Apuesta - Dietano</title>
+  <link href="https://cdnjs.cloudflare.com/ajax/libs/bootstrap/5.3.0/css/bootstrap.min.css" rel="stylesheet">
+  <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+  <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+<!-- Header -->
+<header class="header">
+  <nav class="navbar navbar-expand-lg">
+    <div class="container">
+      <a class="navbar-brand" href="/">
+        <i class="fas fa-dice"></i> Dietano
+      </a>
+      <div class="navbar-nav ms-auto">
+        <a class="nav-link" href="/">Inicio</a>
+        <a class="nav-link" href="/partidos">Partidos</a>
+        <a class="nav-link" href="/usuarios">Usuarios</a>
+        <a class="nav-link" href="/apuestas">Apuestas</a>
+      </div>
+    </div>
+  </nav>
+</header>
+
+<main class="main-content" style="margin-top: 80px;">
+  <div class="container">
+    <!-- Breadcrumb -->
+    <nav aria-label="breadcrumb" class="mb-4">
+      <ol class="breadcrumb">
+        <li class="breadcrumb-item"><a href="/" class="text-decoration-none">Inicio</a></li>
+        <li class="breadcrumb-item"><a href="/apuestas" class="text-decoration-none">Apuestas</a></li>
+        <li class="breadcrumb-item active text-light">Nueva Apuesta</li>
+      </ol>
+    </nav>
+
+    <!-- Título -->
+    <div class="row mb-4">
+      <div class="col-12">
+        <h2 class="text-light">
+          <i class="fas fa-plus-circle me-2"></i>
+          <span th:text="${tituloSeccion}">Nueva Apuesta</span>
+        </h2>
+      </div>
+    </div>
+
+    <!-- Formulario -->
+    <div class="row justify-content-center">
+      <div class="col-lg-8">
+        <div class="card bg-dark border-secondary">
+          <div class="card-header">
+            <h5 class="mb-0 text-light">
+              <i class="fas fa-edit me-2"></i>Datos de la Apuesta
+            </h5>
+          </div>
+          <div class="card-body">
+            <form th:action="@{/apuestas/crear}" th:object="${apuesta}" method="post">
+              <!-- Partido -->
+              <div class="mb-4">
+                <label for="partido" class="form-label text-light fw-bold">
+                  <i class="fas fa-futbol me-2"></i>Partido
+                </label>
+                <input type="text"
+                       class="form-control form-control-lg"
+                       id="partido"
+                       th:field="*{partido}"
+                       th:value="${partidoPreseleccionado}"
+                       placeholder="Ej: Real Madrid vs Barcelona"
+                       required>
+                <div class="form-text text-muted">
+                  Nombre del partido en el que deseas apostar
+                </div>
+              </div>
+
+              <!-- Tipo de Apuesta -->
+              <div class="mb-4">
+                <label class="form-label text-light fw-bold">
+                  <i class="fas fa-bullseye me-2"></i>Tipo de Apuesta
+                </label>
+                <div class="row">
+                  <div class="col-md-4" th:each="tipoEntry : ${cuotas}">
+                    <div class="card bg-secondary text-light mb-3 bet-option"
+                         th:data-tipo="${tipoEntry.key}"
+                         th:data-cuota="${tipoEntry.value}">
+                      <div class="card-body text-center">
+                        <div class="form-check">
+                          <input class="form-check-input"
+                                 type="radio"
+                                 name="tipoApuesta"
+                                 th:id="'tipo-' + ${tipoEntry.key}"
+                                 th:value="${tipoEntry.key}"
+                                 th:field="*{tipoApuesta}"
+                                 required>
+                          <label class="form-check-label w-100"
+                                 th:for="'tipo-' + ${tipoEntry.key}">
+                            <h6 th:text="${tipoEntry.key}">Tipo</h6>
+                            <div class="h4 text-warning" th:text="${tipoEntry.value}">Cuota</div>
+                          </label>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Usuario -->
+              <div class="mb-4">
+                <label for="usuario" class="form-label text-light fw-bold">
+                  <i class="fas fa-user me-2"></i>Usuario
+                </label>
+                <input type="text"
+                       class="form-control"
+                       id="usuario"
+                       name="usuario"
+                       placeholder="Nombre de usuario"
+                       required>
+                <div class="form-text text-muted">
+                  Usuario que realiza la apuesta
+                </div>
+              </div>
+
+              <!-- Monto -->
+              <div class="mb-4">
+                <label for="monto" class="form-label text-light fw-bold">
+                  <i class="fas fa-coins me-2"></i>Monto a Apostar
+                </label>
+                <div class="input-group input-group-lg">
+                  <span class="input-group-text">S/</span>
+                  <input type="number"
+                         class="form-control"
+                         id="monto"
+                         th:field="*{monto}"
+                         placeholder="100.00"
+                         step="0.01"
+                         min="10"
+                         max="10000"
+                         required>
+                </div>
+                <div class="d-flex justify-content-between">
+                  <small class="form-text text-muted">
+                    Monto mínimo: S/ 10 - Máximo: S/ 10,000
+                  </small>
+                  <small class="form-text text-info">
+                    Ganancia potencial: <span id="gananciaPotencial" class="fw-bold">S/ 0.00</span>
+                  </small>
+                </div>
+
+                <!-- Montos rápidos -->
+                <div class="mt-2">
+                  <small class="text-muted me-2">Montos rápidos:</small>
+                  <button type="button" class="btn btn-sm btn-outline-info me-1 quick-amount" data-amount="50">S/ 50</button>
+                  <button type="button" class="btn btn-sm btn-outline-info me-1 quick-amount" data-amount="100">S/ 100</button>
+                  <button type="button" class="btn btn-sm btn-outline-info me-1 quick-amount" data-amount="200">S/ 200</button>
+                  <button type="button" class="btn btn-sm btn-outline-info quick-amount" data-amount="500">S/ 500</button>
+                </div>
+              </div>
+
+              <!-- Método de Pago -->
+              <div class="mb-4">
+                <label class="form-label text-light fw-bold">
+                  <i class="fas fa-credit-card me-2"></i>Método de Pago
+                </label>
+                <div class="row">
+                  <div class="col-sm-6 col-md-3" th:each="metodo : ${metodosPago}">
+                    <div class="form-check mb-2">
+                      <input class="form-check-input"
+                             type="radio"
+                             name="metodoPago"
+                             th:id="'metodo-' + ${metodo}"
+                             th:value="${metodo}"
+                             th:field="*{metodoPago}"
+                             required>
+                      <label class="form-check-label text-light"
+                             th:for="'metodo-' + ${metodo}">
+                                                <span th:switch="${metodo}">
+                                                    <span th:case="'Yape'">📱 Yape</span>
+                                                    <span th:case="'Plin'">📲 Plin</span>
+                                                    <span th:case="'Tarjeta'">💳 Tarjeta</span>
+                                                    <span th:case="'PayPal'">💰 PayPal</span>
+                                                    <span th:case="*" th:text="${metodo}">Método</span>
+                                                </span>
+                      </label>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Resumen -->
+              <div class="card bg-primary text-white mb-4" id="resumenApuesta" style="display: none;">
+                <div class="card-body">
+                  <h6 class="card-title">
+                    <i class="fas fa-clipboard-check me-2"></i>Resumen de la Apuesta
+                  </h6>
+                  <div class="row">
+                    <div class="col-md-6">
+                      <small>Tipo: <span id="resumenTipo">-</span></small><br>
+                      <small>Monto: <span id="resumenMonto">S/ 0.00</span></small>
+                    </div>
+                    <div class="col-md-6">
+                      <small>Cuota: <span id="resumenCuota">0.00</span></small><br>
+                      <small>Ganancia: <span id="resumenGanancia">S/ 0.00</span></small>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Botones -->
+              <div class="d-flex justify-content-between">
+                <a href="/apuestas" class="btn btn-secondary btn-lg">
+                  <i class="fas fa-arrow-left me-1"></i>Volver
+                </a>
+                <button type="submit" class="btn btn-success btn-lg" id="btnSubmit">
+                  <i class="fas fa-check me-1"></i>Crear Apuesta
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</main>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/bootstrap/5.3.0/js/bootstrap.bundle.min.js"></script>
+<script src="/static/app.js"></script>
+</body>
+</html>
